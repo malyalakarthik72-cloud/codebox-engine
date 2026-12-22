@@ -1,22 +1,14 @@
 import json
+import time
 from pathlib import Path
 from typing import Any
 
 from app.core.config import settings
-from app.runner.run_python import run_python
+from app.runner.run_python import PythonSandbox
 from app.worker.celery_app import celery_app
 
 SEED_FILE = Path(__file__).resolve().parents[2] / "problems" / "seed.json"
 MAX_RETURN_STDERR_CHARS = 4096
-
-VERDICT_PRIORITY = {
-    "TLE": 5,
-    "MLE": 4,
-    "OLE": 3,
-    "RE": 2,
-    "WA": 1,
-    "AC": 0,
-}
 
 
 def _load_problem_test_cases(problem_id: str) -> list[dict[str, str]]:
@@ -56,24 +48,25 @@ def execute_submission(problem_id: str, language: str, code: str) -> dict[str, A
     overall_verdict = "AC"
     captured_stderr = ""
 
-    for tc in test_cases:
-        res = run_python(
-            code=code,
-            stdin=tc["input"],
-            timeout_ms=settings.exec_timeout_ms,
-        )
-        total_time_ms += int(res["execution_time_ms"])
-        tc_verdict = _classify_result(res, tc["expected_output"])
+    start = time.perf_counter()
+    with PythonSandbox(code) as sandbox:
+        try:
+            for tc in test_cases:
+                res = sandbox.run(
+                    stdin=tc["input"],
+                    timeout_ms=settings.exec_timeout_ms,
+                )
+                tc_verdict = _classify_result(res, tc["expected_output"])
 
-        if tc_verdict == "AC":
-            passed_count += 1
-        else:
-            if VERDICT_PRIORITY[tc_verdict] > VERDICT_PRIORITY[overall_verdict]:
-                overall_verdict = tc_verdict
-                if res["stderr"]:
-                    captured_stderr = res["stderr"][:MAX_RETURN_STDERR_CHARS]
-            elif not captured_stderr and res["stderr"]:
-                captured_stderr = res["stderr"][:MAX_RETURN_STDERR_CHARS]
+                if tc_verdict == "AC":
+                    passed_count += 1
+                else:
+                    overall_verdict = tc_verdict
+                    if res["stderr"]:
+                        captured_stderr = res["stderr"][:MAX_RETURN_STDERR_CHARS]
+                    break
+        finally:
+            total_time_ms = int((time.perf_counter() - start) * 1000)
 
     return {
         "verdict": overall_verdict,
