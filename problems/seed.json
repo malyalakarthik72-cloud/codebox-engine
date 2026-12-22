@@ -1,0 +1,30 @@
+[
+  {
+    "problem_id": "sum-two",
+    "title": "Sum of Two Numbers",
+    "description": "Read two space-separated integers and print their sum.",
+    "test_cases": [
+      { "input": "2 3\n", "expected_output": "5" },
+      { "input": "-4 10\n", "expected_output": "6" },
+      { "input": "100 250\n", "expected_output": "350" }
+    ]
+  },
+  {
+    "problem_id": "reverse-string",
+    "title": "Reverse a String",
+    "description": "Read a single line of text and print it reversed.",
+    "test_cases": [
+      { "input": "hello\n", "expected_output": "olleh" },
+      { "input": "python\n", "expected_output": "nohtyp" }
+    ]
+  },
+  {
+    "problem_id": "is-palindrome",
+    "title": "Check Palindrome",
+    "description": "Read a word and print YES if it is a palindrome, otherwise NO.",
+    "test_cases": [
+      { "input": "racecar\n", "expected_output": "YES" },
+      { "input": "backend\n", "expected_output": "NO" }
+    ]
+  }
+]
